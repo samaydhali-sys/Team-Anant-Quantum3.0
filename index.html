@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pulse Feedback - Static Demo</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Fraunces:wght@600;700&display=swap" rel="stylesheet">
+  <style>
+    .toast-enter { animation: slideUp 0.4s cubic-bezier(0.16,1,0.3,1) forwards; }
+    .toast-exit { animation: slideDown 0.3s ease-in forwards; }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    @keyframes slideDown { from { transform: translateY(0); opacity: 1; } to { transform: translateY(20px); opacity: 0; } }
+    .popup-enter { animation: popIn 0.5s cubic-bezier(0.16,1,0.3,1) forwards; }
+    @keyframes popIn { from { transform: scale(0.8) translateY(20px); opacity: 0; } to { transform: scale(1) translateY(0); opacity: 1; } }
+    .stat-bar { transition: width 0.6s cubic-bezier(0.16,1,0.3,1); }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+  </style>
+  <style>body { box-sizing: border-box; }</style>
+ </head>
+ <body class="h-full" style="background:#0f0f0f; font-family:'DM Sans',sans-serif;">
+  <div id="app" class="h-full w-full overflow-auto"><!-- Main Content -->
+   <main class="flex flex-col items-center justify-center min-h-full px-6 py-16 relative"><!-- Decorative circles -->
+    <div class="absolute top-10 left-10 w-48 h-48 rounded-full opacity-10" style="background:radial-gradient(circle,#e87953,transparent 70%);"></div>
+    <div class="absolute bottom-20 right-10 w-64 h-64 rounded-full opacity-10" style="background:radial-gradient(circle,#e87953,transparent 70%);"></div>
+    <div class="relative z-10 text-center max-w-lg">
+     <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full mb-8 text-xs font-medium tracking-wide uppercase" style="background:rgba(232,121,83,0.15); color:#e87953;"><i data-lucide="activity" style="width:14px;height:14px;"></i> Static Feedback
+     </div>
+     <h1 class="text-4xl md:text-5xl font-bold mb-4 leading-tight" style="font-family:'Fraunces',serif; color:#f5f0eb;">Welcome to Demo Product</h1>
+     <p class="text-lg mb-10" style="color:#8a8078;">Interact with the page — a feedback popup will appear after a moment.</p><!-- Stats Dashboard -->
+     <div class="rounded-2xl p-6 text-left mt-4" style="background:#1a1714; border:1px solid #2a2520;">
+      <h2 class="text-sm font-medium uppercase tracking-wider mb-4" style="color:#8a8078;">Response Summary</h2>
+      <div id="statsContent" class="space-y-4">
+       <p class="text-sm" style="color:#5a5550;">Loading...</p>
+      </div>
+     </div><!-- Admin Panel Button --> <button id="adminBtn" class="mt-6 px-4 py-2 rounded-lg text-sm font-medium transition-all" style="background:#2a2520; color:#e87953; border:1px solid #3a3530;"> <i data-lucide="settings" style="width:14px;height:14px; display:inline; margin-right:6px;"></i> Admin Dashboard </button>
+    </div>
+   </main><!-- Feedback Popup -->
+   <div id="popup" class="fixed bottom-6 right-6 z-50 hidden">
+    <div class="popup-enter rounded-2xl p-5 w-72 shadow-2xl" style="background:#1a1714; border:1px solid #2a2520;">
+     <div class="flex items-center justify-between mb-3"><span class="text-xs font-medium uppercase tracking-wider" style="color:#e87953;">Quick Feedback</span> <button id="closePopup" class="p-1 rounded-full hover:bg-white/10 transition" style="color:#5a5550;" aria-label="Close"> <i data-lucide="x" style="width:16px;height:16px;"></i> </button>
+     </div>
+     <p class="text-sm font-medium mb-4" style="color:#f5f0eb;">Was this step confusing?</p>
+     <div class="flex gap-2"><button class="emoji-btn flex-1 py-2.5 rounded-xl text-sm font-medium transition-all hover:scale-105 active:scale-95" data-feedback="easy" style="background:#1f2a1f; color:#7ec77e; border:1px solid #2a3a2a;">😊 Easy</button> <button class="emoji-btn flex-1 py-2.5 rounded-xl text-sm font-medium transition-all hover:scale-105 active:scale-95" data-feedback="moderate" style="background:#2a2520; color:#f5f0eb; border:1px solid #3a3530;">😐 Moderate</button> <button class="emoji-btn flex-1 py-2.5 rounded-xl text-sm font-medium transition-all hover:scale-105 active:scale-95" data-feedback="confusing" style="background:#2a1f1f; color:#e87953; border:1px solid #3a2a2a;">😕 Confusing</button>
+     </div>
+    </div>
+   </div><!-- Toast -->
+   <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="flex items-center gap-2 px-5 py-3 rounded-xl text-sm font-medium shadow-lg" style="background:#2a3a2a; color:#7ec77e; border:1px solid #3a4a3a;"><i data-lucide="check-circle" style="width:16px;height:16px;"></i> <span id="toastMsg">Thanks for your feedback!</span>
+    </div>
+   </div><!-- Admin Modal -->
+   <div id="adminModal" class="fixed inset-0 z-50 hidden bg-black/70 flex items-center justify-center p-4">
+    <div class="rounded-2xl p-6 w-full max-w-2xl max-h-screen overflow-y-auto" style="background:#1a1714; border:1px solid #2a2520;">
+     <div class="flex items-center justify-between mb-6">
+      <h2 class="text-2xl font-bold" style="font-family:'Fraunces',serif; color:#f5f0eb;">Feedback Dashboard</h2><button id="closeModal" class="p-1 rounded-full hover:bg-white/10" style="color:#5a5550;"> <i data-lucide="x" style="width:20px;height:20px;"></i> </button>
+     </div><!-- Stats -->
+     <div class="grid grid-cols-4 gap-4 mb-6">
+      <div class="rounded-xl p-4" style="background:#2a2520;">
+       <p class="text-xs uppercase tracking-wider" style="color:#8a8078;">Total</p>
+       <p class="text-3xl font-bold mt-1" style="color:#f5f0eb;" id="totalCount">0</p>
+      </div>
+      <div class="rounded-xl p-4" style="background:#1f2a1f;">
+       <p class="text-xs uppercase tracking-wider" style="color:#7ec77e;">Easy</p>
+       <p class="text-3xl font-bold mt-1" style="color:#7ec77e;" id="easyCount">0</p>
+      </div>
+      <div class="rounded-xl p-4" style="background:#2a2520;">
+       <p class="text-xs uppercase tracking-wider" style="color:#f5f0eb;">Moderate</p>
+       <p class="text-3xl font-bold mt-1" style="color:#f5f0eb;" id="moderateCount">0</p>
+      </div>
+      <div class="rounded-xl p-4" style="background:#2a1f1f;">
+       <p class="text-xs uppercase tracking-wider" style="color:#e87953;">Confusing</p>
+       <p class="text-3xl font-bold mt-1" style="color:#e87953;" id="confusingCount">0</p>
+      </div>
+     </div><!-- Feedback List -->
+     <div class="mb-4">
+      <h3 class="text-sm font-medium uppercase tracking-wider mb-3" style="color:#8a8078;">All Feedback</h3>
+      <div id="feedbackList" class="space-y-2 max-h-96 overflow-y-auto">
+       <p class="text-sm" style="color:#5a5550;">Loading...</p>
+      </div>
+     </div><!-- Settings -->
+     <div class="mb-4">
+      <h3 class="text-sm font-medium uppercase tracking-wider mb-3" style="color:#8a8078;">Admin Settings</h3>
+      <div class="space-y-3">
+       <div>
+        <label class="block text-xs uppercase tracking-wider mb-1" style="color:#8a8078;">Admin Name</label>
+        <input type="text" id="adminName" class="w-full p-2 rounded-lg text-sm" style="background:#2a2520; color:#f5f0eb; border:1px solid #3a3530;">
+       </div>
+       <div>
+        <label class="block text-xs uppercase tracking-wider mb-1" style="color:#8a8078;">Admin Email</label>
+        <input type="email" id="adminEmail" class="w-full p-2 rounded-lg text-sm" style="background:#2a2520; color:#f5f0eb; border:1px solid #3a3530;">
+       </div>
+       <div>
+        <label class="block text-xs uppercase tracking-wider mb-1" style="color:#8a8078;">Author Name</label>
+        <input type="text" id="authorName" class="w-full p-2 rounded-lg text-sm" style="background:#2a2520; color:#f5f0eb; border:1px solid #3a3530;">
+       </div>
+       <div>
+        <label class="block text-xs uppercase tracking-wider mb-1" style="color:#8a8078;">Author Email</label>
+        <input type="email" id="authorEmail" class="w-full p-2 rounded-lg text-sm" style="background:#2a2520; color:#f5f0eb; border:1px solid #3a3530;">
+       </div>
+       <button id="saveSettings" class="w-full py-2 rounded-lg text-sm font-medium transition-all" style="background:#e87953; color:#1a1714; border:1px solid #e87953;">Save Settings</button>
+      </div>
+     </div><!-- Export & Clear -->
+     <div class="flex gap-2"><button id="exportBtn" class="flex-1 py-2 rounded-lg text-sm font-medium transition-all" style="background:#2a2520; color:#e87953; border:1px solid #3a3530; cursor:pointer;"> <i data-lucide="download" style="width:14px;height:14px; display:inline; margin-right:6px;"></i> Export CSV </button> <button id="clearBtn" class="flex-1 py-2 rounded-lg text-sm font-medium transition-all" style="background:#2a1f1f; color:#e87953; border:1px solid #3a2a2a; cursor:pointer;"> <i data-lucide="trash-2" style="width:14px;height:14px; display:inline; margin-right:6px;"></i> Clear All </button>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+    // ==================== DATA MANAGEMENT ====================
+    let feedbackData = JSON.parse(localStorage.getItem('feedbackData')) || [];
+
+    function saveFeedbackData() {
+      localStorage.setItem('feedbackData', JSON.stringify(feedbackData));
+    }
+
+    // ==================== STATS RENDER ====================
+    function renderStats() {
+      const container = document.getElementById('statsContent');
+      if (!feedbackData.length) {
+        container.innerHTML = '<p class="text-sm" style="color:#5a5550;">No feedback collected yet.</p>';
+        return;
+      }
+      const easy = feedbackData.filter(f => f.feedback === 'easy').length;
+      const moderate = feedbackData.filter(f => f.feedback === 'moderate').length;
+      const confusing = feedbackData.filter(f => f.feedback === 'confusing').length;
+      const total = feedbackData.length;
+
+      container.innerHTML = `
+        <div class="flex items-center justify-between text-sm mb-1">
+          <span style="color:#7ec77e;">😊 Easy</span>
+          <span style="color:#8a8078;">${easy} / ${total}</span>
+        </div>
+        <div class="w-full h-2 rounded-full overflow-hidden" style="background:#2a2520;">
+          <div class="stat-bar h-full rounded-full" style="width:${total ? (easy/total*100) : 0}%; background:#7ec77e;"></div>
+        </div>
+        <div class="flex items-center justify-between text-sm mb-1 mt-3">
+          <span style="color:#f5f0eb;">😐 Moderate</span>
+          <span style="color:#8a8078;">${moderate} / ${total}</span>
+        </div>
+        <div class="w-full h-2 rounded-full overflow-hidden" style="background:#2a2520;">
+          <div class="stat-bar h-full rounded-full" style="width:${total ? (moderate/total*100) : 0}%; background:#f5f0eb;"></div>
+        </div>
+        <div class="flex items-center justify-between text-sm mb-1 mt-3">
+          <span style="color:#e87953;">😕 Confusing</span>
+          <span style="color:#8a8078;">${confusing} / ${total}</span>
+        </div>
+        <div class="w-full h-2 rounded-full overflow-hidden" style="background:#2a2520;">
+          <div class="stat-bar h-full rounded-full" style="width:${total ? (confusing/total*100) : 0}%; background:#e87953;"></div>
+        </div>
+        <p class="text-xs mt-3" style="color:#5a5550;">${total} total response${total !== 1 ? 's' : ''}</p>
+      `;
+    }
+
+    function updateAdminStats() {
+      const easy = feedbackData.filter(f => f.feedback === 'easy').length;
+      const moderate = feedbackData.filter(f => f.feedback === 'moderate').length;
+      const confusing = feedbackData.filter(f => f.feedback === 'confusing').length;
+      document.getElementById('totalCount').textContent = feedbackData.length;
+      document.getElementById('easyCount').textContent = easy;
+      document.getElementById('moderateCount').textContent = moderate;
+      document.getElementById('confusingCount').textContent = confusing;
+    }
+
+    function renderFeedbackList() {
+      const list = document.getElementById('feedbackList');
+      if (!feedbackData.length) {
+        list.innerHTML = '<p class="text-sm" style="color:#5a5550;">No feedback yet.</p>';
+        return;
+      }
+      // Show newest feedback at the top by reversing
+      list.innerHTML = [...feedbackData].reverse().map((item) => `
+        <div class="p-3 rounded-lg" style="background:#2a2520;" data-id="${item.id}">
+          <div class="flex items-center justify-between mb-1">
+            <span class="feedback-type text-sm font-medium" style="color:#f5f0eb;">${item.feedback === 'easy' ? '😊' : item.feedback === 'moderate' ? '😐' : '😕'} ${item.feedback}</span>
+            <span class="text-xs" style="color:#5a5550;">${new Date(item.timestamp).toLocaleString()}</span>
+          </div>
+          <p class="text-xs" style="color:#8a8078;">Trigger: ${item.trigger}</p>
+          <div class="flex gap-2 mt-2">
+            <button class="edit-btn px-2 py-1 rounded text-xs" style="background:#e87953; color:#1a1714;">Edit</button>
+            <button class="delete-btn px-2 py-1 rounded text-xs" style="background:#2a1f1f; color:#e87953;">Delete</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // ==================== POPUP LOGIC ====================
+    let idleTime = 0;
+    let popupShown = false;
+    const idleInterval = setInterval(() => {
+      idleTime++;
+      if (idleTime >= 6 && !popupShown) showPopup('idle');
+    }, 1000);
+
+    document.onmousemove = () => { idleTime = 0; };
+    document.ontouchstart = () => { idleTime = 0; };
+    setTimeout(() => { if (!popupShown) showPopup('timer'); }, 8000);
+
+    function showPopup(trigger) {
+      popupShown = true;
+      const popup = document.getElementById('popup');
+      popup.classList.remove('hidden');
+      popup.dataset.trigger = trigger;
+    }
+
+    document.getElementById('closePopup').addEventListener('click', () => {
+      document.getElementById('popup').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.emoji-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const type = btn.dataset.feedback;
+        const trigger = document.getElementById('popup').dataset.trigger || 'unknown';
+
+        if (feedbackData.length >= 999) {
+          showToast('Feedback limit reached!');
+          document.getElementById('popup').classList.add('hidden');
+          return;
+        }
+
+        btn.disabled = true;
+        
+        // Add feedback locally
+        const newFeedback = {
+          id: Date.now() + Math.random(),
+          feedback: type,
+          timestamp: new Date().toISOString(),
+          trigger: trigger
+        };
+        feedbackData.push(newFeedback);
+        saveFeedbackData();
+        renderStats();
+        updateAdminStats();
+        renderFeedbackList();
+
+        document.getElementById('popup').classList.add('hidden');
+        showToast('Thanks for your feedback!');
+
+        setTimeout(() => { popupShown = false; idleTime = 0; btn.disabled = false; }, 30000);
+      });
+    });
+
+    // ==================== TOAST ====================
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      document.getElementById('toastMsg').textContent = msg;
+      toast.classList.remove('hidden');
+      const inner = toast.firstElementChild;
+      inner.className = inner.className.replace('toast-exit', '') + ' toast-enter';
+      setTimeout(() => {
+        inner.classList.replace('toast-enter', 'toast-exit');
+        setTimeout(() => toast.classList.add('hidden'), 300);
+      }, 2500);
+    }
+
+    // ==================== ADMIN MODAL ====================
+    document.getElementById('adminBtn').addEventListener('click', () => {
+      updateAdminStats();
+      renderFeedbackList();
+      document.getElementById('adminModal').classList.remove('hidden');
+    });
+
+    document.getElementById('closeModal').addEventListener('click', () => {
+      document.getElementById('adminModal').classList.add('hidden');
+    });
+
+    document.getElementById('adminModal').addEventListener('click', (e) => {
+      if (e.target.id === 'adminModal') {
+        document.getElementById('adminModal').classList.add('hidden');
+      }
+    });
+
+    // ==================== EXPORT CSV ====================
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      if (!feedbackData.length) {
+        showToast('No data to export');
+        return;
+      }
+
+      const headers = ['Feedback', 'Timestamp', 'Trigger'];
+      const rows = feedbackData.map(item => [
+        item.feedback,
+        new Date(item.timestamp).toLocaleString(),
+        item.trigger
+      ]);
+
+      let csv = headers.join(',') + '\n';
+      rows.forEach(row => {
+        csv += row.map(cell => `"${cell}"`).join(',') + '\n';
+      });
+
+      const blob = new Blob([csv], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `feedback-${new Date().toISOString().slice(0,10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+
+      showToast('Exported successfully!');
+    });
+
+    // ==================== CLEAR ALL ====================
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      if (feedbackData.length === 0) {
+        showToast('Nothing to clear');
+        return;
+      }
+
+      if (confirm(`Delete all ${feedbackData.length} feedback items?`)) {
+        feedbackData = [];
+        saveFeedbackData();
+        renderStats();
+        updateAdminStats();
+        renderFeedbackList();
+        showToast('All feedback cleared!');
+      }
+    });
+
+    // ==================== SETTINGS ====================
+    // Load settings
+    document.getElementById('adminName').value = localStorage.getItem('adminName') || '';
+    document.getElementById('adminEmail').value = localStorage.getItem('adminEmail') || '';
+    document.getElementById('authorName').value = localStorage.getItem('authorName') || '';
+    document.getElementById('authorEmail').value = localStorage.getItem('authorEmail') || '';
+
+    document.getElementById('saveSettings').addEventListener('click', () => {
+      localStorage.setItem('adminName', document.getElementById('adminName').value);
+      localStorage.setItem('adminEmail', document.getElementById('adminEmail').value);
+      localStorage.setItem('authorName', document.getElementById('authorName').value);
+      localStorage.setItem('authorEmail', document.getElementById('authorEmail').value);
+      showToast('Settings saved!');
+    });
+
+    // ==================== EDIT/DELETE FEEDBACK ====================
+    document.getElementById('feedbackList').addEventListener('click', (e) => {
+      const item = e.target.closest('[data-id]');
+      if (!item) return;
+      const id = item.dataset.id;
+      if (e.target.classList.contains('edit-btn')) {
+        if (item.classList.contains('editing')) {
+          // Save
+          const select = item.querySelector('select');
+          const newFeedback = select.value;
+          const index = feedbackData.findIndex(f => f.id == id);
+          if (index !== -1) {
+            feedbackData[index].feedback = newFeedback;
+            saveFeedbackData();
+            renderStats();
+            updateAdminStats();
+            renderFeedbackList();
+          }
+          item.classList.remove('editing');
+        } else {
+          // Enter edit
+          const typeSpan = item.querySelector('.feedback-type');
+          const original = feedbackData.find(f => f.id == id).feedback;
+          typeSpan.innerHTML = `<select class="text-sm" style="background:#2a2520; color:#f5f0eb; border:1px solid #3a3530;"><option value="easy" ${original === 'easy' ? 'selected' : ''}>😊 Easy</option><option value="moderate" ${original === 'moderate' ? 'selected' : ''}>😐 Moderate</option><option value="confusing" ${original === 'confusing' ? 'selected' : ''}>😕 Confusing</option></select>`;
+          e.target.textContent = 'Save';
+          item.classList.add('editing');
+        }
+      } else if (e.target.classList.contains('delete-btn')) {
+        if (confirm('Delete this feedback?')) {
+          feedbackData = feedbackData.filter(f => f.id != id);
+          saveFeedbackData();
+          renderStats();
+          updateAdminStats();
+          renderFeedbackList();
+        }
+      }
+    });
+
+    // ==================== INIT ====================
+    renderStats();
+    updateAdminStats();
+    renderFeedbackList();
+    lucide.createIcons();
+  </script>
+ </body>
+</html>
